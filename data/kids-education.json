@@ -1,0 +1,43 @@
+[
+  {
+    "id": "kids-001",
+    "name": "햇살 어린이집",
+    "category": "daycare",
+    "description": "단지 내 어린이집",
+    "address": "103동 1층",
+    "keywords": ["어린이집", "유치원", "아이", "보육"],
+    "comments": [
+      { "id": "c-020", "author": "주민A", "content": "선생님들이 정말 잘 돌봐주세요. 아이가 좋아해요.", "date": "2025-01-12", "sentiment": "positive" },
+      { "id": "c-021", "author": "주민B", "content": "급식도 신경 많이 써주시더라고요.", "date": "2025-01-08", "sentiment": "positive" }
+    ],
+    "rating": { "positive": 9, "negative": 1 },
+    "lastUpdated": "2025-01-12"
+  },
+  {
+    "id": "kids-002",
+    "name": "영재수학 학원",
+    "category": "academy",
+    "description": "정문 상가 4층",
+    "address": "정문 상가 4층",
+    "keywords": ["수학", "학원", "학습"],
+    "comments": [
+      { "id": "c-022", "author": "주민A", "content": "원장 선생님이 꼼꼼하게 봐주세요.", "date": "2025-01-10", "sentiment": "positive" },
+      { "id": "c-023", "author": "주민B", "content": "숙제가 좀 많은 편이에요.", "date": "2025-01-06", "sentiment": "negative" }
+    ],
+    "rating": { "positive": 5, "negative": 2 },
+    "lastUpdated": "2025-01-10"
+  },
+  {
+    "id": "kids-003",
+    "name": "중앙 놀이터",
+    "category": "playground",
+    "description": "단지 중앙 놀이터",
+    "address": "105동 앞",
+    "keywords": ["놀이터", "아이", "놀이"],
+    "comments": [
+      { "id": "c-024", "author": "주민A", "content": "넓고 기구도 새로 바꿨어요. 아이들 뛰어놀기 좋아요.", "date": "2025-01-11", "sentiment": "positive" }
+    ],
+    "rating": { "positive": 7, "negative": 0 },
+    "lastUpdated": "2025-01-11"
+  }
+]

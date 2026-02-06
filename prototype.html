@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>아파트 오픈채팅 요약 - UI 프로토타입</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; padding-bottom: 64px; }
+
+  /* 헤더 */
+  .header { background: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e5e5; position: sticky; top: 0; z-index: 10; }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .header .back { font-size: 20px; cursor: pointer; text-decoration: none; color: #333; }
+  .header .search-icon { font-size: 20px; cursor: pointer; }
+
+  /* 하단 네비게이션 */
+  .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #fff; border-top: 1px solid #e5e5e5; display: flex; z-index: 10; }
+  .bottom-nav .nav-item { flex: 1; text-align: center; padding: 8px 0; font-size: 11px; color: #999; cursor: pointer; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .bottom-nav .nav-item.active { color: #2563eb; }
+  .bottom-nav .nav-item .icon { font-size: 20px; }
+
+  /* 페이지 컨테이너 */
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  /* 검색바 */
+  .search-bar { background: #fff; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 8px; border: 1px solid #e0e0e0; margin-bottom: 20px; }
+  .search-bar input { border: none; outline: none; flex: 1; font-size: 15px; }
+  .search-bar .icon { color: #999; }
+
+  /* 카테고리 그리드 */
+  .category-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  .category-card { background: #fff; border-radius: 12px; padding: 20px 12px; text-align: center; cursor: pointer; border: 1px solid #e5e5e5; transition: box-shadow 0.2s; }
+  .category-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .category-card .icon { font-size: 28px; margin-bottom: 8px; }
+  .category-card .label { font-size: 13px; font-weight: 600; color: #333; }
+
+  /* 섹션 제목 */
+  .section-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+  /* 일일 요약 카드 */
+  .daily-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 10px; border: 1px solid #e5e5e5; cursor: pointer; }
+  .daily-card .date { font-size: 13px; color: #2563eb; font-weight: 600; margin-bottom: 6px; }
+  .daily-card .summary { font-size: 14px; color: #555; line-height: 1.5; }
+  .daily-card .tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .daily-card .tag { background: #eff6ff; color: #2563eb; font-size: 11px; padding: 3px 8px; border-radius: 99px; }
+
+  /* 필터 탭 */
+  .filter-tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+  .filter-tab { white-space: nowrap; padding: 6px 14px; border-radius: 99px; font-size: 13px; cursor: pointer; border: 1px solid #ddd; background: #fff; color: #666; }
+  .filter-tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+  /* 장소 카드 */
+  .place-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 10px; border: 1px solid #e5e5e5; cursor: pointer; }
+  .place-card .top { display: flex; justify-content: space-between; align-items: start; margin-bottom: 6px; }
+  .place-card .name { font-size: 15px; font-weight: 600; }
+  .place-card .category-badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #f3f4f6; color: #666; }
+  .place-card .rating { font-size: 13px; color: #888; margin-bottom: 6px; }
+  .place-card .rating .positive { color: #2563eb; }
+  .place-card .rating .negative { color: #ef4444; }
+  .place-card .preview { font-size: 13px; color: #888; line-height: 1.4; }
+
+  /* 상세 페이지 */
+  .detail-info { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; border: 1px solid #e5e5e5; }
+  .detail-info .name { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .detail-info .meta { font-size: 13px; color: #888; margin-bottom: 4px; }
+  .detail-info .rating-big { display: flex; gap: 16px; margin-top: 12px; }
+  .detail-info .rating-big .item { font-size: 14px; font-weight: 600; }
+  .detail-info .rating-big .positive { color: #2563eb; }
+  .detail-info .rating-big .negative { color: #ef4444; }
+
+  /* 코멘트 */
+  .comment { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 8px; border: 1px solid #e5e5e5; }
+  .comment .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .comment .author { font-size: 13px; font-weight: 600; }
+  .comment .date { font-size: 12px; color: #999; }
+  .comment .sentiment { font-size: 12px; padding: 2px 6px; border-radius: 4px; }
+  .comment .sentiment.positive { background: #eff6ff; color: #2563eb; }
+  .comment .sentiment.negative { background: #fef2f2; color: #ef4444; }
+  .comment .content { font-size: 14px; line-height: 1.5; color: #555; }
+
+  /* 광고 플레이스홀더 */
+  .ad-placeholder { background: #fafafa; border: 2px dashed #ddd; border-radius: 12px; padding: 24px; text-align: center; color: #bbb; font-size: 13px; margin: 16px 0; }
+
+  /* 생활정보 카드 */
+  .info-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 10px; border: 1px solid #e5e5e5; }
+  .info-card .title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .info-card .desc { font-size: 13px; color: #888; line-height: 1.5; }
+  .info-card .category-badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #f0fdf4; color: #16a34a; display: inline-block; margin-bottom: 8px; }
+
+  /* 공지 카드 */
+  .notice-card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 10px; border: 1px solid #e5e5e5; cursor: pointer; }
+  .notice-card .source { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #fef3c7; color: #b45309; display: inline-block; margin-bottom: 6px; }
+  .notice-card .title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .notice-card .date { font-size: 12px; color: #999; }
+
+  /* 검색 결과 */
+  .search-group { margin-bottom: 20px; }
+  .search-group .group-title { font-size: 14px; font-weight: 600; color: #2563eb; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e5e5e5; }
+  .search-result { padding: 12px 0; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+  .search-result:last-child { border-bottom: none; }
+  .search-result .title { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+  .search-result .desc { font-size: 12px; color: #999; }
+
+  /* 주제 블록 (일일 상세) */
+  .topic-block { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 10px; border: 1px solid #e5e5e5; }
+  .topic-block .topic-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .topic-block .topic-cat { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #f3f4f6; color: #666; display: inline-block; margin-bottom: 8px; }
+  .topic-block .topic-summary { font-size: 14px; color: #555; line-height: 1.5; margin-bottom: 10px; }
+  .topic-block .msg { padding: 6px 0; border-top: 1px solid #f5f5f5; font-size: 13px; }
+  .topic-block .msg .author { font-weight: 600; color: #2563eb; }
+  .topic-block .msg .time { color: #bbb; font-size: 11px; }
+
+  /* 더보기 메뉴 */
+  .more-menu { padding: 16px; }
+  .more-item { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 10px; border: 1px solid #e5e5e5; display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 15px; }
+  .more-item .icon { font-size: 24px; }
+</style>
+</head>
+<body>
+
+<!-- ===== 홈 ===== -->
+<div id="page-home" class="page active">
+  <div class="header">
+    <h1>🏠 우리아파트 생활정보</h1>
+    <span class="search-icon" onclick="showPage('search')">🔍</span>
+  </div>
+  <div style="padding:16px">
+    <div class="search-bar" onclick="showPage('search')">
+      <span class="icon">🔍</span>
+      <input type="text" placeholder="소아과, 분리수거, 맛집..." readonly>
+    </div>
+
+    <div class="category-grid">
+      <div class="category-card" onclick="showPage('places')">
+        <div class="icon">🍽️</div>
+        <div class="label">맛집/상가</div>
+      </div>
+      <div class="category-card" onclick="showPage('community')">
+        <div class="icon">📋</div>
+        <div class="label">생활정보</div>
+      </div>
+      <div class="category-card" onclick="showPage('notices')">
+        <div class="icon">📢</div>
+        <div class="label">공지/안내</div>
+      </div>
+      <div class="category-card" onclick="showPage('daily')">
+        <div class="icon">💬</div>
+        <div class="label">일일 요약</div>
+      </div>
+      <div class="category-card" onclick="showPage('kids')">
+        <div class="icon">👶</div>
+        <div class="label">어린이/교육</div>
+      </div>
+    </div>
+
+    <div class="section-title">📌 최근 소식</div>
+    <div class="daily-card" onclick="showPage('daily-detail')">
+      <div class="date">2025년 1월 15일 수요일</div>
+      <div class="summary">소아과 추천 대화가 활발했고, 엘리베이터 점검 안내에 대한 문의가 많았습니다.</div>
+      <div class="tags">
+        <span class="tag">소아과</span>
+        <span class="tag">엘리베이터</span>
+        <span class="tag">층간소음</span>
+      </div>
+    </div>
+    <div class="daily-card">
+      <div class="date">2025년 1월 14일 화요일</div>
+      <div class="summary">분리수거 요일 변경 안내가 공유되었고, 정문 앞 새 카페에 대한 후기가 올라왔습니다.</div>
+      <div class="tags">
+        <span class="tag">분리수거</span>
+        <span class="tag">카페</span>
+      </div>
+    </div>
+
+    <div class="ad-placeholder">AdSense 광고 영역</div>
+
+    <div class="daily-card">
+      <div class="date">2025년 1월 13일 월요일</div>
+      <div class="summary">주차 관련 민원과 헬스장 이용시간 문의가 있었습니다.</div>
+      <div class="tags">
+        <span class="tag">주차</span>
+        <span class="tag">헬스장</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 맛집/상가 목록 ===== -->
+<div id="page-places" class="page">
+  <div class="header">
+    <span class="back" onclick="showPage('home')">←</span>
+    <h1>맛집/상가</h1>
+    <span class="search-icon" onclick="showPage('search')">🔍</span>
+  </div>
+  <div style="padding:16px">
+    <div class="filter-tabs">
+      <span class="filter-tab active">전체</span>
+      <span class="filter-tab">식당/카페</span>
+      <span class="filter-tab">병원</span>
+      <span class="filter-tab">헬스장</span>
+      <span class="filter-tab">기타</span>
+    </div>
+
+    <div class="place-card" onclick="showPage('place-detail')">
+      <div class="top">
+        <span class="name">맑은샘 소아과</span>
+        <span class="category-badge">병원</span>
+      </div>
+      <div class="rating"><span class="positive">👍 12</span> &nbsp; <span class="negative">👎 1</span></div>
+      <div class="preview">"원장님이 친절하시고 대기 시간도 짧은 편이에요"</div>
+    </div>
+
+    <div class="place-card">
+      <div class="top">
+        <span class="name">한우마을</span>
+        <span class="category-badge">식당</span>
+      </div>
+      <div class="rating"><span class="positive">👍 8</span> &nbsp; <span class="negative">👎 3</span></div>
+      <div class="preview">"점심특선 가성비 좋아요. 주차는 좀 불편"</div>
+    </div>
+
+    <div class="place-card">
+      <div class="top">
+        <span class="name">스타벅스 정문점</span>
+        <span class="category-badge">카페</span>
+      </div>
+      <div class="rating"><span class="positive">👍 5</span> &nbsp; <span class="negative">👎 0</span></div>
+      <div class="preview">"아이들 데리고 가기 좋아요. 넓어서"</div>
+    </div>
+
+    <div class="ad-placeholder">AdSense 광고 영역</div>
+
+    <div class="place-card">
+      <div class="top">
+        <span class="name">바디프로 휘트니스</span>
+        <span class="category-badge">헬스장</span>
+      </div>
+      <div class="rating"><span class="positive">👍 6</span> &nbsp; <span class="negative">👎 2</span></div>
+      <div class="preview">"시설 깨끗하고 PT 선생님 좋아요"</div>
+    </div>
+
+    <div class="place-card">
+      <div class="top">
+        <span class="name">이편한세탁</span>
+        <span class="category-badge">기타</span>
+      </div>
+      <div class="rating"><span class="positive">👍 4</span> &nbsp; <span class="negative">👎 1</span></div>
+      <div class="preview">"이불 세탁 맡겼는데 깔끔하게 해주셨어요"</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 맛집/상가 상세 ===== -->
+<div id="page-place-detail" class="page">
+  <div class="header">
+    <span class="back" onclick="showPage('places')">←</span>
+    <h1>맑은샘 소아과</h1>
+    <span></span>
+  </div>
+  <div style="padding:16px">
+    <div class="detail-info">
+      <div class="name">맑은샘 소아과</div>
+      <div class="meta">📍 병원 · 정문 앞 상가 2층</div>
+      <div class="meta">📞 02-1234-5678</div>
+      <div class="rating-big">
+        <span class="item positive">👍 12 추천</span>
+        <span class="item negative">👎 1 비추천</span>
+      </div>
+    </div>
+
+    <div class="section-title">주민 의견</div>
+
+    <div class="comment">
+      <div class="header-row">
+        <span><span class="author">주민A</span> · <span class="date">1/15</span></span>
+        <span class="sentiment positive">👍 추천</span>
+      </div>
+      <div class="content">원장님이 친절하시고 대기 시간도 짧은 편이에요. 아이가 안 울었어요.</div>
+    </div>
+
+    <div class="comment">
+      <div class="header-row">
+        <span><span class="author">주민B</span> · <span class="date">1/10</span></span>
+        <span class="sentiment positive">👍 추천</span>
+      </div>
+      <div class="content">아이 데리고 갔는데 잘 봐주셨어요. 처방도 적절했습니다.</div>
+    </div>
+
+    <div class="ad-placeholder">AdSense 광고 영역</div>
+
+    <div class="comment">
+      <div class="header-row">
+        <span><span class="author">주민C</span> · <span class="date">1/8</span></span>
+        <span class="sentiment positive">👍 추천</span>
+      </div>
+      <div class="content">예약 시스템이 있어서 대기가 짧아요. 강추합니다.</div>
+    </div>
+
+    <div class="comment">
+      <div class="header-row">
+        <span><span class="author">주민D</span> · <span class="date">12/28</span></span>
+        <span class="sentiment negative">👎 비추천</span>
+      </div>
+      <div class="content">주차가 좀 불편해요. 상가 주차장이 좁아서...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 생활정보 ===== -->
+<div id="page-community" class="page">
+  <div class="header">
+    <span class="back" onclick="showPage('home')">←</span>
+    <h1>생활정보</h1>
+    <span class="search-icon" onclick="showPage('search')">🔍</span>
+  </div>
+  <div style="padding:16px">
+    <div class="filter-tabs">
+      <span class="filter-tab active">전체</span>
+      <span class="filter-tab">분리수거</span>
+      <span class="filter-tab">교통</span>
+      <span class="filter-tab">주차</span>
+      <span class="filter-tab">시설</span>
+      <span class="filter-tab">택배</span>
+    </div>
+
+    <div class="info-card">
+      <span class="category-badge">분리수거</span>
+      <div class="title">분리수거 일정 및 방법</div>
+      <div class="desc">매주 화·목·토 저녁 6시~9시, 단지 내 분리수거장에서. 음식물은 매일 가능. 스티로폼은 수요일만.</div>
+    </div>
+
+    <div class="info-card">
+      <span class="category-badge">교통</span>
+      <div class="title">정문 버스 노선 정리</div>
+      <div class="desc">370번 (강남역), 740번 (여의도), 마을버스 3번 (지하철역). 배차간격 7~10분.</div>
+    </div>
+
+    <div class="info-card">
+      <span class="category-badge">주차</span>
+      <div class="title">방문 주차 등록 방법</div>
+      <div class="desc">관리사무소 앱에서 차량번호 등록. 1일 최대 2대까지. 야간(22시 이후)은 등록 없이 가능.</div>
+    </div>
+
+    <div class="ad-placeholder">AdSense 광고 영역</div>
+
+    <div class="info-card">
+      <span class="category-badge">시설</span>
+      <div class="title">단지 내 헬스장 이용 안내</div>
+      <div class="desc">101동 지하 1층. 운영시간 06:00~22:00. 월 이용료 3만원. 관리사무소에서 등록.</div>
+    </div>
+
+    <div class="info-card">
+      <span class="category-badge">택배</span>
+      <div class="title">택배 수령 방법</div>
+      <div class="desc">무인택배함: 각 동 1층. 대형택배: 경비실 보관. 3일 이상 미수령 시 경비실에서 연락.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 공지/안내 ===== -->
+<div id="page-notices" class="page">
+  <div class="header">
+    <span class="back" onclick="showPage('home')">←</span>
+    <h1>공지/안내</h1>
+    <span class="search-icon" onclick="showPage('search')">🔍</span>
+  </div>
+  <div style="padding:16px">
+    <div class="notice-card">
+      <span class="source">엘리베이터 게시물</span>
+      <div class="title">엘리베이터 정기 점검 안내</div>
+      <div class="date">2025.01.15</div>
+    </div>
+
+    <div class="notice-card">
+      <span class="source">안내방송</span>
+      <div class="title">주차장 도색 공사 안내 (1/20~1/25)</div>
+      <div class="date">2025.01.14</div>
+    </div>
+
+    <div class="notice-card">
+      <span class="source">관리사무소</span>
+      <div class="title">2025년 관리비 인상 안내</div>
+      <div class="date">2025.01.10</div>
+    </div>
+
+    <div class="ad-placeholder">AdSense 광고 영역</div>
+
+    <div class="notice-card">
+      <span class="source">엘리베이터 게시물</span>
+      <div class="title">설 연휴 분리수거 일정 변경</div>
+      <div class="date">2025.01.08</div>
+    </div>
+
+    <div class="notice-card">
+      <span class="source">관리사무소</span>
+      <div class="title">단지 내 CCTV 교체 공사</div>
+      <div class="date">2025.01.05</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 일일 요약 목록 ===== -->
+<div id="page-daily" class="page">
+  <div class="header">
+    <span class="back" onclick="showPage('home')">←</span>
+    <h1>일일 대화 요약</h1>
+    <span class="search-icon" onclick="showPage('search')">🔍</span>
+  </div>
+  <div style="padding:16px">
+    <div class="daily-card" onclick="showPage('daily-detail')">
+      <div class="date">2025년 1월 15일 수요일</div>
+      <div class="summary">소아과 추천 대화가 활발했고, 엘리베이터 점검 안내에 대한 문의가 많았습니다.</div>
+      <div class="tags">
+        <span class="tag">소아과</span>
+        <span class="tag">엘리베이터</span>
+        <span class="tag">층간소음</span>
+      </div>
+    </div>
+    <div class="daily-card">
+      <div class="date">2025년 1월 14일 화요일</div>
+      <div class="summary">분리수거 요일 변경 안내가 공유되었고, 정문 앞 새 카페에 대한 후기가 올라왔습니다.</div>
+      <div class="tags">
+        <span class="tag">분리수거</span>
+        <span class="tag">카페</span>
+      </div>
+    </div>
+    <div class="daily-card">
+      <div class="date">2025년 1월 13일 월요일</div>
+      <div class="summary">주차 관련 민원과 헬스장 이용시간 문의가 있었습니다.</div>
+      <div class="tags">
+        <span class="tag">주차</span>
+        <span class="tag">헬스장</span>
+      </div>
+    </div>
+
+    <div class="ad-placeholder">AdSense 광고 영역</div>
+
+    <div class="daily-card">
+      <div class="date">2025년 1월 12일 일요일</div>
+      <div class="summary">조용한 하루. 택배 관련 간단한 문의만 있었습니다.</div>
+      <div class="tags">
+        <span class="tag">택배</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 일일 요약 상세 ===== -->
+<div id="page-daily-detail" class="page">
+  <div class="header">
+    <span class="back" onclick="showPage('daily')">←</span>
+    <h1>1월 15일 (수)</h1>
+    <span></span>
+  </div>
+  <div style="padding:16px">
+    <div class="info-card" style="background:#eff6ff; border-color:#bfdbfe;">
+      <div class="title">📝 오늘의 요약</div>
+      <div class="desc">소아과 추천 대화가 활발했고, 엘리베이터 점검 안내에 대한 문의가 많았습니다. 층간소음 관련 토론도 있었습니다.</div>
+    </div>
+
+    <div class="topic-block">
+      <div class="topic-title">소아과 추천</div>
+      <span class="topic-cat">추천</span>
+      <div class="topic-summary">맑은샘 소아과에 대한 추천이 많았고, YY소아과도 언급되었습니다.</div>
+      <div class="msg"><span class="author">주민A</span> <span class="time">15:22</span><br>혹시 근처 소아과 추천해주실 수 있나요?</div>
+      <div class="msg"><span class="author">주민B</span> <span class="time">15:25</span><br>정문 앞에 있는 맑은샘 소아과 좋아요</div>
+      <div class="msg"><span class="author">주민C</span> <span class="time">15:26</span><br>거기 원장님 친절하시고 대기 시간도 짧아요</div>
+      <div class="msg"><span class="author">주민D</span> <span class="time">15:30</span><br>YY소아과도 괜찮아요. 예약제라 대기 없어요</div>
+    </div>
+
+    <div class="topic-block">
+      <div class="topic-title">엘리베이터 점검 문의</div>
+      <span class="topic-cat">질의응답</span>
+      <div class="topic-summary">내일 엘리베이터 점검에 대한 시간 및 범위 문의가 있었습니다.</div>
+      <div class="msg"><span class="author">주민E</span> <span class="time">17:10</span><br>엘베에 점검 안내 붙어있던데 몇시부터에요?</div>
+      <div class="msg"><span class="author">주민F</span> <span class="time">17:15</span><br>오전 9시부터 오후 1시까지래요. 홀수동만</div>
+    </div>
+
+    <div class="ad-placeholder">AdSense 광고 영역</div>
+
+    <div class="topic-block">
+      <div class="topic-title">층간소음 관련 토론</div>
+      <span class="topic-cat">이슈</span>
+      <div class="topic-summary">밤 10시 이후 소음에 대한 의견 교환이 있었습니다.</div>
+      <div class="msg"><span class="author">주민G</span> <span class="time">22:05</span><br>요즘 밤 10시 넘어서 쿵쿵 소리가 심한데 저만 그런가요?</div>
+      <div class="msg"><span class="author">주민H</span> <span class="time">22:10</span><br>저도요ㅠ 몇동이세요?</div>
+      <div class="msg"><span class="author">주민I</span> <span class="time">22:15</span><br>관리사무소에 민원 넣으시는 게 좋을 것 같아요</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 어린이/교육 ===== -->
+<div id="page-kids" class="page">
+  <div class="header">
+    <span class="back" onclick="showPage('home')">←</span>
+    <h1>어린이/교육</h1>
+    <span class="search-icon" onclick="showPage('search')">🔍</span>
+  </div>
+  <div style="padding:16px">
+    <div class="filter-tabs">
+      <span class="filter-tab active">전체</span>
+      <span class="filter-tab">어린이집</span>
+      <span class="filter-tab">학원</span>
+      <span class="filter-tab">학교</span>
+      <span class="filter-tab">놀이터</span>
+    </div>
+
+    <div class="place-card">
+      <div class="top">
+        <span class="name">햇살 어린이집</span>
+        <span class="category-badge">어린이집</span>
+      </div>
+      <div class="rating"><span class="positive">👍 9</span> &nbsp; <span class="negative">👎 1</span></div>
+      <div class="preview">"선생님들이 정말 잘 돌봐주세요. 아이가 좋아해요"</div>
+    </div>
+
+    <div class="place-card">
+      <div class="top">
+        <span class="name">영재수학 학원</span>
+        <span class="category-badge">학원</span>
+      </div>
+      <div class="rating"><span class="positive">👍 5</span> &nbsp; <span class="negative">👎 2</span></div>
+      <div class="preview">"원장 선생님이 꼼꼼하게 봐주세요"</div>
+    </div>
+
+    <div class="place-card">
+      <div class="top">
+        <span class="name">중앙 놀이터</span>
+        <span class="category-badge">놀이터</span>
+      </div>
+      <div class="rating"><span class="positive">👍 7</span> &nbsp; <span class="negative">👎 0</span></div>
+      <div class="preview">"넓고 기구도 새로 바꿨어요. 아이들 뛰어놀기 좋아요"</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 검색 ===== -->
+<div id="page-search" class="page">
+  <div class="header">
+    <span class="back" onclick="showPage('home')">←</span>
+    <h1>검색</h1>
+    <span></span>
+  </div>
+  <div style="padding:16px">
+    <div class="search-bar">
+      <span class="icon">🔍</span>
+      <input type="text" placeholder="검색어를 입력하세요" value="소아과">
+    </div>
+
+    <div class="filter-tabs">
+      <span class="filter-tab active">전체</span>
+      <span class="filter-tab">맛집/상가</span>
+      <span class="filter-tab">생활정보</span>
+      <span class="filter-tab">공지</span>
+      <span class="filter-tab">일일요약</span>
+      <span class="filter-tab">교육</span>
+    </div>
+
+    <div class="search-group">
+      <div class="group-title">🍽️ 맛집/상가 (2건)</div>
+      <div class="search-result" onclick="showPage('place-detail')">
+        <div class="title">맑은샘 소아과</div>
+        <div class="desc">병원 · 👍 12 · "원장님 친절하고 대기 짧아요"</div>
+      </div>
+      <div class="search-result">
+        <div class="title">YY소아과</div>
+        <div class="desc">병원 · 👍 4 · "예약제라 대기 없어요"</div>
+      </div>
+    </div>
+
+    <div class="search-group">
+      <div class="group-title">💬 일일 요약 (1건)</div>
+      <div class="search-result" onclick="showPage('daily-detail')">
+        <div class="title">2025.01.15 · 소아과 추천 대화</div>
+        <div class="desc">맑은샘 소아과에 대한 추천이 많았고, YY소아과도 언급...</div>
+      </div>
+    </div>
+
+    <div class="ad-placeholder">AdSense 광고 영역</div>
+  </div>
+</div>
+
+<!-- ===== 더보기 ===== -->
+<div id="page-more" class="page">
+  <div class="header">
+    <h1>더보기</h1>
+    <span></span>
+  </div>
+  <div style="padding:16px">
+    <div class="more-item" onclick="showPage('daily')">
+      <span class="icon">💬</span> 일일 대화 요약
+    </div>
+    <div class="more-item" onclick="showPage('kids')">
+      <span class="icon">👶</span> 어린이/교육
+    </div>
+    <div class="more-item" onclick="showPage('search')">
+      <span class="icon">🔍</span> 검색
+    </div>
+    <div style="margin-top:16px; border-top:1px solid #e5e5e5; padding-top:16px;">
+      <a class="more-item" href="mailto:your-email@example.com" style="text-decoration:none; color:#333;">
+        <span class="icon">✉️</span> 문의하기
+      </a>
+      <div style="padding:8px 16px; font-size:12px; color:#999;">오류 제보, 정보 수정 요청, 기타 문의사항을 보내주세요.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 하단 네비게이션 ===== -->
+<nav class="bottom-nav">
+  <a class="nav-item active" onclick="showPage('home')" id="nav-home">
+    <span class="icon">🏠</span> 홈
+  </a>
+  <a class="nav-item" onclick="showPage('places')" id="nav-places">
+    <span class="icon">🍽️</span> 맛집
+  </a>
+  <a class="nav-item" onclick="showPage('community')" id="nav-community">
+    <span class="icon">📋</span> 생활
+  </a>
+  <a class="nav-item" onclick="showPage('notices')" id="nav-notices">
+    <span class="icon">📢</span> 공지
+  </a>
+  <a class="nav-item" onclick="showPage('more')" id="nav-more">
+    <span class="icon">⋯</span> 더보기
+  </a>
+</nav>
+
+<script>
+const pageMap = {
+  'home': 'nav-home',
+  'places': 'nav-places',
+  'place-detail': 'nav-places',
+  'community': 'nav-community',
+  'notices': 'nav-notices',
+  'daily': 'nav-more',
+  'daily-detail': 'nav-more',
+  'kids': 'nav-more',
+  'search': null,
+  'more': 'nav-more'
+};
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navId = pageMap[name];
+  if (navId) document.getElementById(navId).classList.add('active');
+
+  window.scrollTo(0, 0);
+}
+</script>
+
+</body>
+</html>
